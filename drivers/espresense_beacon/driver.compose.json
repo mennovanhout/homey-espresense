@@ -42,5 +42,45 @@
     "small": "{{driverAssetsPath}}/images/small.png",
     "large": "{{driverAssetsPath}}/images/large.png",
     "xlarge": "{{driverAssetsPath}}/images/xlarge.png"
-  }
+  },
+  "settings": [
+    {
+      "id": "max_distance",
+      "type": "number",
+      "label": {
+        "en": "Maximum distance (m)",
+        "nl": "Maximale afstand (m)"
+      },
+      "hint": {
+        "en": "Ignore reports from nodes farther away than this distance (for online status, room and distance). 0 = no limit (default).",
+        "nl": "Negeer meldingen van nodes die verder weg zijn dan deze afstand (voor online-status, ruimte en afstand). 0 = geen limiet (standaard)."
+      },
+      "value": 0,
+      "min": 0,
+      "max": 100,
+      "step": 0.1,
+      "units": {
+        "en": "m"
+      }
+    },
+    {
+      "id": "room_timeout",
+      "type": "number",
+      "label": {
+        "en": "Room timeout (s)",
+        "nl": "Ruimte-time-out (s)"
+      },
+      "hint": {
+        "en": "Choose the nearest node among reports from the last X seconds, so a node that stopped reporting can no longer keep the beacon in its room. 0 = current behaviour (default). Suggested: 10–15 s.",
+        "nl": "Kies de dichtstbijzijnde node uit de meldingen van de laatste X seconden, zodat een node die niet meer meldt het beacon niet in zijn ruimte kan vasthouden. 0 = huidig gedrag (standaard). Advies: 10–15 s."
+      },
+      "value": 0,
+      "min": 0,
+      "max": 300,
+      "step": 1,
+      "units": {
+        "en": "s"
+      }
+    }
+  ]
 }
