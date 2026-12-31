@@ -115,6 +115,52 @@
           }
         }
       ]
+    },
+    {
+      "id": "beacon-distance-changed",
+      "title": {
+        "en": "Distance changed",
+        "nl": "Afstand is veranderd"
+      },
+      "hint": {
+        "en": "Triggers on every distance update of the beacon to its closest node.",
+        "nl": "Wordt uitgevoerd bij elke afstandsupdate van het beacon tot de dichtstbijzijnde node."
+      },
+      "tokens": [
+        {
+          "type": "number",
+          "name": "distance",
+          "title": {
+            "en": "Distance",
+            "nl": "Afstand"
+          },
+          "example": {
+            "en": "1.2"
+          }
+        },
+        {
+          "type": "string",
+          "name": "room-id",
+          "title": {
+            "en": "Room ID",
+            "nl": "Ruimte ID"
+          },
+          "example": {
+            "en": "bedroom-front"
+          }
+        },
+        {
+          "type": "string",
+          "name": "room-name",
+          "title": {
+            "en": "Room",
+            "nl": "Ruimte"
+          },
+          "example": {
+            "en": "Bedroom front"
+          }
+        }
+      ]
     }
   ],
   "conditions": [
@@ -136,6 +182,62 @@
             "en": "Room",
             "nl": "Ruimte"
           }
+        }
+      ]
+    },
+    {
+      "id": "beacon-distance-less-than",
+      "title": {
+        "en": "Distance !{{is|is not}} less than",
+        "nl": "Afstand !{{is|is niet}} kleiner dan"
+      },
+      "titleFormatted": {
+        "en": "Distance !{{is|is not}} less than [[distance]] m",
+        "nl": "Afstand !{{is|is niet}} kleiner dan [[distance]] m"
+      },
+      "args": [
+        {
+          "type": "number",
+          "name": "distance",
+          "placeholder": {
+            "en": "Distance",
+            "nl": "Afstand"
+          },
+          "min": 0,
+          "max": 100,
+          "step": 0.1
+        }
+      ]
+    },
+    {
+      "id": "beacon-is-in-room-within-distance",
+      "title": {
+        "en": "Closest node is room within distance",
+        "nl": "Dichtstbijzijnde node is ruimte binnen afstand"
+      },
+      "titleFormatted": {
+        "en": "Closest node !{{is|is not}} [[roomId]] within [[distance]] m",
+        "nl": "Dichtstbijzijnde node !{{is|is niet}} [[roomId]] binnen [[distance]] m"
+      },
+      "args": [
+        {
+          "type": "autocomplete",
+          "name": "roomId",
+          "placeholder": {
+            "en": "Room",
+            "nl": "Ruimte"
+          }
+        },
+        {
+          "type": "number",
+          "name": "distance",
+          "placeholder": {
+            "en": "Distance",
+            "nl": "Afstand"
+          },
+          "min": 0,
+          "max": 100,
+          "step": 0.1
         }
       ]
     }

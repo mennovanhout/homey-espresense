@@ -304,6 +304,59 @@
             "filter": "driver_id=espresense_beacon"
           }
         ]
+      },
+      {
+        "id": "beacon-distance-changed",
+        "title": {
+          "en": "Distance changed",
+          "nl": "Afstand is veranderd"
+        },
+        "hint": {
+          "en": "Triggers on every distance update of the beacon to its closest node.",
+          "nl": "Wordt uitgevoerd bij elke afstandsupdate van het beacon tot de dichtstbijzijnde node."
+        },
+        "tokens": [
+          {
+            "type": "number",
+            "name": "distance",
+            "title": {
+              "en": "Distance",
+              "nl": "Afstand"
+            },
+            "example": {
+              "en": "1.2"
+            }
+          },
+          {
+            "type": "string",
+            "name": "room-id",
+            "title": {
+              "en": "Room ID",
+              "nl": "Ruimte ID"
+            },
+            "example": {
+              "en": "bedroom-front"
+            }
+          },
+          {
+            "type": "string",
+            "name": "room-name",
+            "title": {
+              "en": "Room",
+              "nl": "Ruimte"
+            },
+            "example": {
+              "en": "Bedroom front"
+            }
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=espresense_beacon"
+          }
+        ]
       }
     ],
     "conditions": [
@@ -330,6 +383,72 @@
               "en": "Room",
               "nl": "Ruimte"
             }
+          }
+        ]
+      },
+      {
+        "id": "beacon-distance-less-than",
+        "title": {
+          "en": "Distance !{{is|is not}} less than",
+          "nl": "Afstand !{{is|is niet}} kleiner dan"
+        },
+        "titleFormatted": {
+          "en": "Distance !{{is|is not}} less than [[distance]] m",
+          "nl": "Afstand !{{is|is niet}} kleiner dan [[distance]] m"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=espresense_beacon"
+          },
+          {
+            "type": "number",
+            "name": "distance",
+            "placeholder": {
+              "en": "Distance",
+              "nl": "Afstand"
+            },
+            "min": 0,
+            "max": 100,
+            "step": 0.1
+          }
+        ]
+      },
+      {
+        "id": "beacon-is-in-room-within-distance",
+        "title": {
+          "en": "Closest node is room within distance",
+          "nl": "Dichtstbijzijnde node is ruimte binnen afstand"
+        },
+        "titleFormatted": {
+          "en": "Closest node !{{is|is not}} [[roomId]] within [[distance]] m",
+          "nl": "Dichtstbijzijnde node !{{is|is niet}} [[roomId]] binnen [[distance]] m"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=espresense_beacon"
+          },
+          {
+            "type": "autocomplete",
+            "name": "roomId",
+            "placeholder": {
+              "en": "Room",
+              "nl": "Ruimte"
+            }
+          },
+          {
+            "type": "number",
+            "name": "distance",
+            "placeholder": {
+              "en": "Distance",
+              "nl": "Afstand"
+            },
+            "min": 0,
+            "max": 100,
+            "step": 0.1
           }
         ]
       }
@@ -433,6 +552,46 @@
         "large": "/drivers/espresense_beacon/assets/images/large.png",
         "xlarge": "/drivers/espresense_beacon/assets/images/xlarge.png"
       },
+      "settings": [
+        {
+          "id": "max_distance",
+          "type": "number",
+          "label": {
+            "en": "Maximum distance (m)",
+            "nl": "Maximale afstand (m)"
+          },
+          "hint": {
+            "en": "Ignore reports from nodes farther away than this distance (for online status, room and distance). 0 = no limit (default).",
+            "nl": "Negeer meldingen van nodes die verder weg zijn dan deze afstand (voor online-status, ruimte en afstand). 0 = geen limiet (standaard)."
+          },
+          "value": 0,
+          "min": 0,
+          "max": 100,
+          "step": 0.1,
+          "units": {
+            "en": "m"
+          }
+        },
+        {
+          "id": "room_timeout",
+          "type": "number",
+          "label": {
+            "en": "Room timeout (s)",
+            "nl": "Ruimte-time-out (s)"
+          },
+          "hint": {
+            "en": "Choose the nearest node among reports from the last X seconds, so a node that stopped reporting can no longer keep the beacon in its room. 0 = current behaviour (default). Suggested: 10–15 s.",
+            "nl": "Kies de dichtstbijzijnde node uit de meldingen van de laatste X seconden, zodat een node die niet meer meldt het beacon niet in zijn ruimte kan vasthouden. 0 = huidig gedrag (standaard). Advies: 10–15 s."
+          },
+          "value": 0,
+          "min": 0,
+          "max": 300,
+          "step": 1,
+          "units": {
+            "en": "s"
+          }
+        }
+      ],
       "id": "espresense_beacon"
     }
   ],
@@ -473,7 +632,8 @@
       "units": {
         "en": "m"
       },
-      "icon": "assets/icons/ruler.svg"
+      "icon": "assets/icons/ruler.svg",
+      "insights": true
     },
     "espresense_max_distance_capability": {
       "type": "number",

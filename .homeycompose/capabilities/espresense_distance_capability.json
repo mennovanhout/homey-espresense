@@ -8,5 +8,6 @@
   "getable": true,
   "setable": false,
   "units": { "en": "m" },
-  "icon": "assets/icons/ruler.svg"
+  "icon": "assets/icons/ruler.svg",
+  "insights": true
 }

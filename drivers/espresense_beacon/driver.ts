@@ -10,6 +10,9 @@ class ESPresenseBeaconDriver extends Homey.Driver {
   private whenDeviceIsDetectedAfterXMinutesCard: FlowCardTriggerDevice|undefined;
   private whenRoomChangesCard: FlowCardTriggerDevice|undefined;
   private beaconIsInRoomCard: FlowCard|undefined;
+  private whenDistanceChangesCard: FlowCardTriggerDevice|undefined;
+  private distanceLessThanCard: FlowCard|undefined;
+  private beaconIsInRoomWithinDistanceCard: FlowCard|undefined;
 
   private getRoomIdFromArgument(roomArgument: any): string|undefined {
     if (!roomArgument) {
@@ -97,6 +100,40 @@ class ESPresenseBeaconDriver extends Homey.Driver {
       }
 
       return await beaconDevice.getCapabilityValue('espresense_beacon_room') === roomId;
+    });
+
+    this.whenDistanceChangesCard = this.homey.flow.getDeviceTriggerCard('beacon-distance-changed');
+    this.whenDistanceChangesCard.registerRunListener(async (args: any, state: any) => {
+      return true;
+    });
+
+    this.distanceLessThanCard = this.homey.flow.getConditionCard('beacon-distance-less-than');
+    this.distanceLessThanCard.registerRunListener(async (args: any, state: any) => {
+      const beaconDevice = args.device as Homey.Device|undefined;
+      if (!beaconDevice) {
+        return false;
+      }
+
+      // A stale distance of an offline beacon should never match
+      const online = await beaconDevice.getCapabilityValue('espresense_status_capability');
+      const distance = await beaconDevice.getCapabilityValue('espresense_distance_capability');
+      return online === true && typeof distance === 'number' && distance < Number(args.distance);
+    });
+
+    this.beaconIsInRoomWithinDistanceCard = this.homey.flow.getConditionCard('beacon-is-in-room-within-distance');
+    this.beaconIsInRoomWithinDistanceCard.registerArgumentAutocompleteListener('roomId', this.roomAutocompleteListener.bind(this));
+    this.beaconIsInRoomWithinDistanceCard.registerRunListener(async (args: any, state: any) => {
+      const roomId = this.getRoomIdFromArgument(args.roomId);
+      const beaconDevice = args.device as Homey.Device|undefined;
+      if (!roomId || !beaconDevice) {
+        return false;
+      }
+
+      // A stale room/distance of an offline beacon should never match
+      const online = await beaconDevice.getCapabilityValue('espresense_status_capability');
+      const currentRoomId = await beaconDevice.getCapabilityValue('espresense_beacon_room');
+      const distance = await beaconDevice.getCapabilityValue('espresense_distance_capability');
+      return online === true && currentRoomId === roomId && typeof distance === 'number' && distance < Number(args.distance);
     });
   }
   

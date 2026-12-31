@@ -13,6 +13,10 @@ class ESPresenseBeaconDevice extends Homey.Device {
   private whenDeviceIsNoLongerDetectedWithinXMinutesCard: FlowCardTriggerDevice|undefined;
   private whenDeviceIsDetectedAfterXMinutesCard: FlowCardTriggerDevice|undefined;
   private whenRoomChangesCard: FlowCardTriggerDevice|undefined;
+  private whenDistanceChangesCard: FlowCardTriggerDevice|undefined;
+
+  // Recent reports per node, only used when the "room_timeout" setting is > 0
+  private recentReports: { [roomId: string]: { distance: number; timestamp: number } } = {};
 
   private timer?: ReturnType<typeof setInterval>;
   private connectionLostIntervalTimeInSeconds = 30;
@@ -43,6 +47,7 @@ class ESPresenseBeaconDevice extends Homey.Device {
     this.whenDeviceIsNoLongerDetectedWithinXMinutesCard = this.homey.flow.getDeviceTriggerCard('beacon-when-device-is-no-longer-detected');
     this.whenDeviceIsDetectedAfterXMinutesCard = this.homey.flow.getDeviceTriggerCard('beacon-when-device-is-detected-after-x-minutes');
     this.whenRoomChangesCard = this.homey.flow.getDeviceTriggerCard('beacon-when-room-changes');
+    this.whenDistanceChangesCard = this.homey.flow.getDeviceTriggerCard('beacon-distance-changed');
 
     await this.register();
   }
@@ -108,13 +113,59 @@ class ESPresenseBeaconDevice extends Homey.Device {
     return this.client?.rooms[roomId]?.name || roomId;
   }
 
+  private getMaxDistance(): number {
+    const maxDistance = Number(this.getSetting('max_distance'));
+    return Number.isFinite(maxDistance) && maxDistance > 0 ? maxDistance : 0;
+  }
+
+  private getRoomTimeout(): number {
+    const roomTimeout = Number(this.getSetting('room_timeout'));
+    return Number.isFinite(roomTimeout) && roomTimeout > 0 ? roomTimeout : 0;
+  }
+
+  /**
+   * Nearest node based on recent reports only. Reports older than the room timeout are
+   * dropped, so a node that stopped reporting can no longer "hold" the beacon.
+   */
+  private getNearestRecentReport(roomTimeout: number): { roomId: string; distance: number } | undefined {
+    const now = Date.now();
+    let nearest: { roomId: string; distance: number } | undefined;
+
+    for (const [roomId, report] of Object.entries(this.recentReports)) {
+      if (now - report.timestamp > roomTimeout * 1000) {
+        delete this.recentReports[roomId];
+      } else if (!nearest || report.distance < nearest.distance) {
+        nearest = { roomId, distance: report.distance };
+      }
+    }
+
+    return nearest;
+  }
+
+  private async setDistance(roomId: string, distance: number): Promise<void> {
+    const currentDistance = await this.getCapabilityValue('espresense_distance_capability');
+    await this.setCapabilityValue('espresense_distance_capability', distance);
+
+    if (currentDistance !== distance) {
+      await this.whenDistanceChangesCard?.trigger(this, {
+        distance,
+        'room-id': roomId,
+        'room-name': this.getRoomName(roomId),
+      }, {
+        deviceId: this.deviceId,
+        roomId,
+        distance,
+      }).catch(this.error);
+    }
+  }
+
   private async setBeaconRoom(deviceRoomId: string, distance: number): Promise<void> {
     const currentRoomId = await this.getCapabilityValue('espresense_beacon_room');
     const newRoomName = this.getRoomName(deviceRoomId);
 
     await this.setCapabilityValue('espresense_beacon_room', deviceRoomId);
     await this.setCapabilityValue('espresense_beacon_roomname', newRoomName);
-    await this.setCapabilityValue('espresense_distance_capability', distance);
+    await this.setDistance(deviceRoomId, distance);
 
     if (currentRoomId && currentRoomId !== deviceRoomId) {
       await this.whenRoomChangesCard?.trigger(this, {
@@ -138,6 +189,13 @@ class ESPresenseBeaconDevice extends Homey.Device {
     }
 
     if (device) {
+      // Optional per-beacon limit: ignore reports from nodes that are too far away.
+      // 0 (default) = no limit, so existing behaviour is unchanged.
+      const maxDistance = this.getMaxDistance();
+      if (maxDistance > 0 && this.hasValidDistance(device.distance) && device.distance > maxDistance) {
+        return;
+      }
+
       if (!device.name) {
         // Register correct name if there is none
         this.onRenamed(this.getName());
@@ -150,10 +208,23 @@ class ESPresenseBeaconDevice extends Homey.Device {
       const currentDistance = await this.getCapabilityValue('espresense_distance_capability');
       const deviceDistance = device.distance;
 
-      if (this.hasValidDistance(deviceDistance)) {
+      const roomTimeout = this.getRoomTimeout();
+
+      if (roomTimeout > 0 && deviceRoomId && this.hasValidDistance(deviceDistance)) {
+        // Optional: pick the nearest node among recent reports
+        this.recentReports[deviceRoomId] = { distance: deviceDistance, timestamp: Date.now() };
+        const nearest = this.getNearestRecentReport(roomTimeout);
+
+        if (nearest && nearest.roomId !== currentRoomId) {
+          await this.setBeaconRoom(nearest.roomId, nearest.distance);
+        } else if (nearest) {
+          await this.setDistance(nearest.roomId, nearest.distance);
+        }
+      } else if (this.hasValidDistance(deviceDistance)) {
+        // Default (legacy) behaviour
         if (currentRoomId === deviceRoomId) {
           // Same room, update distance
-          await this.setCapabilityValue('espresense_distance_capability', deviceDistance);
+          await this.setDistance(currentRoomId, deviceDistance);
           //this.log("Beacon, update distance:", deviceId, deviceRoomId, "distance:", deviceDistance);
         } else if (deviceRoomId && (!this.hasValidDistance(currentDistance) || (deviceDistance < currentDistance))) {
           // Nearest Room
